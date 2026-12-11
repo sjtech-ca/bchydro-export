@@ -32,6 +32,8 @@ async def async_setup_entry(
             BCHydroYesterdaySensor(coordinator),
             BCHydroTotalSensor(coordinator),
             BCHydroLastUpdatedSensor(coordinator),
+            BCHydroWindowSensor(coordinator, 7),
+            BCHydroWindowSensor(coordinator, 30),
         ]
     )
 
@@ -89,3 +91,31 @@ class BCHydroLastUpdatedSensor(CoordinatorEntity[BCHydroCoordinator], SensorEnti
         if val is None:
             return None
         return datetime.fromisoformat(val)
+
+
+class BCHydroWindowSensor(CoordinatorEntity[BCHydroCoordinator], SensorEntity):
+    """Consumption over the last N days, ending yesterday."""
+
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_device_class = SensorDeviceClass.ENERGY
+
+    def __init__(self, coordinator: BCHydroCoordinator, days: int) -> None:
+        super().__init__(coordinator)
+        self._days = days
+        self._attr_name = f"BC Hydro Last {days} Days"
+        self._attr_unique_id = f"bchydro_last_{days}_days"
+
+    @property
+    def native_value(self) -> float | None:
+        if self.coordinator.data is None:
+            return None
+        return self.coordinator.data.get(f"last_{self._days}_days_kwh")
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        if self.coordinator.data is None:
+            return {}
+        return {
+            "days_with_data": self.coordinator.data.get(f"last_{self._days}_days_count"),
+            "window_end": self.coordinator.data.get("window_end"),
+        }

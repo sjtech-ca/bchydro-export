@@ -20,7 +20,7 @@ SERVICE_BACKFILL = "backfill"
 SERVICE_BACKFILL_SCHEMA = vol.Schema(
     {
         vol.Required("from_date"): cv.date,
-        vol.Required("to_date"): cv.date,
+        vol.Optional("to_date"): cv.date,
     }
 )
 
@@ -37,14 +37,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async def handle_backfill(call: ServiceCall) -> None:
         """Handle the backfill service call."""
         from_date = call.data["from_date"]
-        to_date = call.data["to_date"]
+        to_date = call.data.get("to_date")
         # Use the first (only) coordinator
         from homeassistant.components.persistent_notification import async_create
         for coord in hass.data[DOMAIN].values():
             count = await coord.async_backfill(from_date, to_date)
             async_create(
                 hass,
-                f"Imported {count} readings from {from_date} to {to_date}",
+                f"Imported {count} readings from {from_date} through yesterday",
                 title="BC Hydro Backfill Complete",
                 notification_id="bchydro_backfill",
             )

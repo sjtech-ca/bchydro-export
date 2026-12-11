@@ -1,6 +1,6 @@
 backfill:
   name: Backfill historical data
-  description: Fetch and import historical consumption data from BC Hydro for a date range.
+  description: Fetch and import historical consumption data from BC Hydro from a start date through yesterday, re-chaining the cumulative total so later hours stay consistent.
   fields:
     from_date:
       name: From date
@@ -11,8 +11,8 @@ backfill:
         date:
     to_date:
       name: To date
-      description: End date
-      required: true
+      description: Ignored (kept for compatibility); the import always runs through yesterday.
+      required: false
       example: "2026-03-26"
       selector:
         date:
